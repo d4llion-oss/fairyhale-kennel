@@ -76,3 +76,11 @@ test/                Audit immutability tests
 .github/workflows/   CI: tests + docker build
 Dockerfile, docker-compose.yml
 ```
+
+## Medication schedules & e-mail reminders
+
+Each medication can have a time of day per daily dose (one for once daily, two for twice daily, three for three times daily). The dose checkboxes on the animal page show those times.
+
+Tick **Send me a reminder by e-mail** and list up to five addresses, and the app e-mails them when a dose time arrives and that dose has not been ticked yet. A scheduler inside the server checks once a minute; each (medication, dose time) is sent at most once and the outcome is listed under **Dose history → Reminders**. Reminders are not sent for "as needed" medications, and every-other-day / weekly / monthly medications are only reminded on the days they are due (anchored to the day they were added).
+
+E-mail uses the same provider switch as the dog-secret-santa app: set `EMAIL_PROVIDER=sendgrid`, `SENDGRID_API_KEY`, `EMAIL_FROM` (a verified sender on the fairyhale.com domain) and `PUBLIC_URL` on the app. With `EMAIL_PROVIDER=off` nothing is sent and due reminders are logged as *skipped*. **Send a test reminder now** (in a medication's Edit menu) checks the setup.

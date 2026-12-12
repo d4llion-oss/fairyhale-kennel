@@ -47,6 +47,15 @@ services:
         value: "SET_IN_CONSOLE"
       - key: SEED_DEMO_DATA
         value: "false"
+      - key: PUBLIC_URL
+        value: https://kennel.fairyhale.com
+      - key: EMAIL_PROVIDER
+        value: sendgrid
+      - key: EMAIL_FROM
+        value: "FairyHale Kennels <kennel@fairyhale.com>"
+      - key: SENDGRID_API_KEY
+        type: SECRET
+        value: "SET_IN_CONSOLE"
 
 ingress:
   rules:

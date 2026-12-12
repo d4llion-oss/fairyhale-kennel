@@ -93,4 +93,7 @@ app.use((err, req, res, next) => {
   res.status(500).render('error', { title: 'Server error', status: 500, message: isProd ? 'Something went wrong.' : err.message });
 });
 
-app.listen(PORT, () => console.log(`FairyHale Kennel listening on :${PORT}`));
+app.listen(PORT, () => {
+  console.log(`FairyHale Kennel listening on :${PORT}`);
+  require('./lib/reminders').start();
+});

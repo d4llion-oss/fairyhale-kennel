@@ -18,6 +18,26 @@
     el.addEventListener('change', function () { form.requestSubmit ? form.requestSubmit() : form.submit(); });
   });
 
+  // Medication forms: show one time-of-day field per daily dose for the chosen frequency
+  document.querySelectorAll('select[data-dose-freq]').forEach(function (sel) {
+    var form = sel.form;
+    var box = form && form.querySelector('[data-dose-times]');
+    if (!box) return;
+    var inputs = Array.prototype.slice.call(box.querySelectorAll('input[type=time]'));
+    function refresh() {
+      var opt = sel.options[sel.selectedIndex];
+      var n = opt ? Number(opt.dataset.perDay || 1) : 1;
+      var asNeeded = sel.value === 'as_needed';
+      inputs.forEach(function (inp, i) {
+        inp.hidden = asNeeded || i >= n;
+        if (inp.hidden) inp.value = '';
+      });
+      box.hidden = asNeeded;
+    }
+    sel.addEventListener('change', refresh);
+    refresh();
+  });
+
   // Duration quick-pick buttons
   document.querySelectorAll('[data-set-duration]').forEach(function (b) {
     b.addEventListener('click', function () {

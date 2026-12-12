@@ -96,7 +96,7 @@ router.get('/:id', async (req, res, next) => {
       require('./foods').foodsForAnimal(animal.id),
       require('./foods').allFoods(),
     ]);
-    res.render('animals/show', { title: animal.name, animal, entries: entries.rows, totals: totals.rows, photos: photos.rows, maxPhotos: 5, conditions: conds.rows, medications: meds, medFrequencies: require('./medications').FREQUENCIES, pottyGroups, allPottyGroups: allPotty, animalFoods, allFoods: allFoodList, foodTypes: require('./foods').FOOD_TYPES, foodUnits: require('./foods').UNITS, activityTypes: ACTIVITY_TYPES });
+    res.render('animals/show', { title: animal.name, animal, entries: entries.rows, totals: totals.rows, photos: photos.rows, maxPhotos: 5, conditions: conds.rows, medications: meds, medFrequencies: require('./medications').FREQUENCIES, mailEnabled: require('../lib/mailer').enabled, pottyGroups, allPottyGroups: allPotty, animalFoods, allFoods: allFoodList, foodTypes: require('./foods').FOOD_TYPES, foodUnits: require('./foods').UNITS, activityTypes: ACTIVITY_TYPES });
   } catch (e) { next(e); }
 });
 

@@ -210,7 +210,9 @@
       <tr>
         <td class="primary"><button type="button" class="cond-chip" data-summary="/medications/summary" data-condition="<%= m.name %>" data-wiki="<%= m.wiki_title || '' %>" title="Show a summary of <%= m.name %>"><%= m.name %></button>
           <div class="small muted">last given <%= m.last_given_at ? h.fmtDateTime(m.last_given_at) : 'never' %></div></td>
-        <td data-label="Dose"><%= m.dose || '' %> <span class="small muted"><%= m.freq.label %></span></td>
+        <td data-label="Dose"><%= m.dose || '' %> <span class="small muted"><%= m.freq.label %></span>
+          <% if (m.timeLabels.length) { %><div class="small">🕒 <%= m.timeLabels.join(' · ') %><% if (!m.dueToday) { %> <span class="muted">(not due today)</span><% } %></div><% } %>
+          <% if (m.remind) { %><div class="small muted" title="Reminders go to <%= m.reminder_emails.join(', ') %>">✉ reminders on</div><% } %></td>
         <td data-label="Today">
           <div class="dose-boxes">
             <% for (let i = 0; i < boxes; i++) { const d = m.today[i]; %>
@@ -223,7 +225,7 @@
               <% } else { %>
                 <form method="post" action="/animals/<%= animal.id %>/medications/<%= m.id %>/doses" class="inline dose">
                   <input type="hidden" name="_csrf" value="<%= csrfToken %>">
-                  <label class="check" title="Mark dose <%= i + 1 %> of <%= m.expectedToday %> as given now"><input type="checkbox" data-autosubmit> <span class="small muted">dose <%= i + 1 %></span></label>
+                  <label class="check" title="Mark dose <%= i + 1 %> of <%= m.expectedToday %> as given now"><input type="checkbox" data-autosubmit> <span class="small muted"><%= m.timeLabels[i] || ('dose ' + (i + 1)) %></span></label>
                 </form>
               <% } %>
             <% } %>
@@ -239,9 +241,15 @@
             <div class="dropdown-panel" style="min-width:260px">
               <form method="post" action="/animals/<%= animal.id %>/medications/<%= m.id %>/notes" class="stack" style="gap:.4rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
                 <input type="text" name="dose" value="<%= m.dose || '' %>" placeholder="Dose (e.g. 50 mg)" maxlength="60">
-                <select name="frequency"><% Object.entries(medFrequencies).forEach(([k, f]) => { %><option value="<%= k %>" <%= m.frequency === k ? 'selected' : '' %>><%= f.label %></option><% }) %></select>
+                <select name="frequency" data-dose-freq><% Object.entries(medFrequencies).forEach(([k, f]) => { %><option value="<%= k %>" data-per-day="<%= f.perDay %>" <%= m.frequency === k ? 'selected' : '' %>><%= f.label %></option><% }) %></select>
+                <div class="dose-times" data-dose-times><span class="small muted">Time of day</span>
+                  <% for (let i = 0; i < 3; i++) { %><input type="time" name="times" value="<%= (m.dose_times[i] || '').slice(0, 5) %>" aria-label="Dose <%= i + 1 %> time" <%= i >= Math.max(m.freq.perDay, 1) ? 'hidden' : '' %>><% } %>
+                </div>
                 <input type="text" name="notes" value="<%= m.notes || '' %>" placeholder="Notes (with food, etc.)" maxlength="200">
+                <label class="check"><input type="checkbox" name="remind" value="1" <%= m.remind ? 'checked' : '' %>> <span class="small">Send me a reminder by e-mail</span></label>
+                <input type="text" name="reminder_emails" value="<%= m.reminder_emails.join(', ') %>" placeholder="Reminder e-mails, comma-separated" maxlength="400" aria-label="Reminder e-mail addresses">
                 <button class="btn btn-sm">Save</button></form>
+              <% if (m.reminder_emails.length) { %><form method="post" action="/animals/<%= animal.id %>/medications/<%= m.id %>/reminders/test" style="margin-top:.4rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-secondary btn-sm" style="width:100%">Send a test reminder now</button></form><% } %>
               <a class="btn btn-secondary btn-sm" style="width:100%;margin-top:.4rem;text-align:center" href="/animals/<%= animal.id %>/medications/<%= m.id %>/history">Dose history (<%= m.dose_count %>)</a>
               <form method="post" action="/animals/<%= animal.id %>/medications/<%= m.id %>/active" style="margin-top:.4rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="active" value="0"><button class="btn btn-danger btn-sm" style="width:100%">Stop medication</button></form>
             </div>
@@ -271,11 +279,18 @@
     <input type="hidden" name="wiki" value="">
     <div class="autocomplete"><input type="text" name="name" placeholder="Add a medication — start typing, e.g. carpro…" maxlength="120" required aria-label="Medication name" aria-autocomplete="list" aria-expanded="false" data-ac-input><ul class="ac-list" role="listbox" hidden></ul></div>
     <input type="text" name="dose" placeholder="Dose (e.g. 50 mg)" maxlength="60" aria-label="Dose">
-    <select name="frequency" aria-label="Frequency"><% Object.entries(medFrequencies).forEach(([k, f]) => { %><option value="<%= k %>" <%= k === 'once_daily' ? 'selected' : '' %>><%= f.label %></option><% }) %></select>
+    <select name="frequency" aria-label="Frequency" data-dose-freq><% Object.entries(medFrequencies).forEach(([k, f]) => { %><option value="<%= k %>" data-per-day="<%= f.perDay %>" <%= k === 'once_daily' ? 'selected' : '' %>><%= f.label %></option><% }) %></select>
+    <div class="dose-times" data-dose-times><span class="small muted">Time of day</span>
+      <input type="time" name="times" aria-label="Dose 1 time"><input type="time" name="times" aria-label="Dose 2 time" hidden><input type="time" name="times" aria-label="Dose 3 time" hidden>
+    </div>
     <input type="text" name="notes" placeholder="Notes (optional)" maxlength="200" aria-label="Notes">
+    <div class="remind-box">
+      <label class="check"><input type="checkbox" name="remind" value="1"> <span class="small">Send me a reminder by e-mail</span></label>
+      <input type="text" name="reminder_emails" placeholder="Reminder e-mails, comma-separated" maxlength="400" aria-label="Reminder e-mail addresses">
+    </div>
     <button class="btn btn-sm">Add</button>
   </form>
-  <p class="help">Tick a box each time a dose is given; it records who gave it and when. Click a medication name for a reference summary (general information, not veterinary advice).</p>
+  <p class="help">Tick a box each time a dose is given; it records who gave it and when. Set a time of day for each dose and, with reminders on, the listed addresses get an e-mail at that time if the dose hasn't been ticked yet<%= typeof mailEnabled !== 'undefined' && !mailEnabled ? ' (e-mail sending is not configured on this server yet)' : '' %>. Click a medication name for a reference summary (general information, not veterinary advice).</p>
 </div>
 
 <div class="card" style="margin-top:1rem">
