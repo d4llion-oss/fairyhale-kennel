@@ -245,6 +245,27 @@ CREATE TABLE IF NOT EXISTS animal_medications (
 );
 CREATE INDEX IF NOT EXISTS idx_animal_medications_animal ON animal_medications (animal_id, is_active, name);
 
+-- Time(s) of day each dose is due (kennel local time), one per daily dose, and
+-- optional e-mail reminders sent when a dose time arrives and it hasn't been given.
+ALTER TABLE animal_medications ADD COLUMN IF NOT EXISTS dose_times      TIME[]  NOT NULL DEFAULT '{}';
+ALTER TABLE animal_medications ADD COLUMN IF NOT EXISTS remind          BOOLEAN NOT NULL DEFAULT FALSE;
+ALTER TABLE animal_medications ADD COLUMN IF NOT EXISTS reminder_emails TEXT[]  NOT NULL DEFAULT '{}';
+
+-- One row per reminder dispatched, so a dose time is never e-mailed twice and
+-- the delivery outcome can be reviewed.
+CREATE TABLE IF NOT EXISTS medication_reminders (
+  id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  medication_id  UUID NOT NULL REFERENCES animal_medications(id) ON DELETE CASCADE,
+  animal_id      UUID NOT NULL REFERENCES animals(id) ON DELETE CASCADE,
+  due_at         TIMESTAMPTZ NOT NULL,          -- the scheduled dose time this reminder is for
+  sent_at        TIMESTAMPTZ NOT NULL DEFAULT now(),
+  recipients     TEXT[] NOT NULL,
+  status         TEXT NOT NULL,                 -- 'sent' | 'failed' | 'skipped'
+  detail         TEXT,
+  UNIQUE (medication_id, due_at)
+);
+CREATE INDEX IF NOT EXISTS idx_medication_reminders_med ON medication_reminders (medication_id, due_at DESC);
+
 CREATE TABLE IF NOT EXISTS medication_doses (
   id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   medication_id  UUID NOT NULL REFERENCES animal_medications(id) ON DELETE CASCADE,

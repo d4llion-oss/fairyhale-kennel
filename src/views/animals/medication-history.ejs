@@ -12,4 +12,18 @@
   </table></div>
   <% } %>
 </div>
+<div class="card" style="margin-top:1rem">
+  <h2>Reminders <span class="muted small" style="font-family:inherit;font-weight:400">(<%= med.remind ? 'on' : 'off' %><%= med.timeLabels.length ? ' · due ' + med.timeLabels.join(', ') : '' %><%= med.reminder_emails.length ? ' · ' + med.reminder_emails.join(', ') : '' %>)</span></h2>
+  <% if (!remindersSent.length) { %><p class="muted">No reminders have been sent for this medication.</p><% } else { %>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Dose due</th><th>Sent</th><th>To</th><th>Result</th></tr></thead>
+    <tbody><% remindersSent.forEach(r => { %><tr>
+      <td><%= new Date(r.due_at).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: tz }) %></td>
+      <td><%= new Date(r.sent_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz }) %></td>
+      <td class="small"><%= r.recipients.join(', ') %></td>
+      <td class="small"><% if (r.status === 'sent') { %><span style="color:var(--green-ink)">sent</span><% } else if (r.status === 'failed') { %><span style="color:var(--amber)">failed</span> <span class="muted"><%= r.detail || '' %></span><% } else { %><span class="muted"><%= r.status %><%= r.detail ? ' — ' + r.detail : '' %></span><% } %></td>
+    </tr><% }) %></tbody>
+  </table></div>
+  <% } %>
+</div>
 <%- include('../partials/foot') %>
